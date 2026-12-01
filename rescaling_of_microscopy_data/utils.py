@@ -156,6 +156,14 @@ def plot_stacks_MIPs(stack_one, stack_two, stack_names, planes, ps_xy_one, ps_z_
     return
 
 def rescale_stack(stack, NA, n1, n2, lam_0, ps_z,crit = 'Lyakin'):
+    # Guard: with n1 == n2 the scaling factor is identically 1, so the AFP list
+    # has zero spacing between neighbouring slices and the inverse-distance
+    # weights below divide by zero, filling the entire stack with NaN.
+    if abs(n1 - n2) < 1e-12:
+        shape_stack = np.shape(stack)
+        afp_new_stack = np.arange(shape_stack[0]) * ps_z
+        afp_stack = np.array(afp_new_stack, dtype=float)
+        return np.array(stack, dtype=float), afp_new_stack, afp_stack, np.array(afp_stack)
     # make list of apparent focal positions (NFP) of  input stack (with ref index mismatch)
     shape_stack = np.shape(stack)
     nfp_stack = np.arange(shape_stack[0])*ps_z
@@ -187,20 +195,26 @@ def rescale_stack(stack, NA, n1, n2, lam_0, ps_z,crit = 'Lyakin'):
             #get the indices of the slices in the mismatch stack surrounding the AFP value in the new stack
             if afp_slide > value: indices = [index, index+1]
             else: indices = [index-1, index]
+            # clamp: afp_new_stack can land beyond the last AFP, making index+1 out of range
+            indices = [min(max(k, 0), len(afp_stack)-1) for k in indices]
             #get the corresponding AFP values in the mismatched stack
             value_under, value_upper = afp_stack[indices[0]],afp_stack[indices[1]]
             #calculate the AFP distance between the slice in the new stack and the surrounding slices in the mismatched stack
             dz_under, dz_upper = afp_slide - value_under, value_upper - afp_slide
             
-            # we will use inverse distance weighting with power of 1 to interpolate the intensity in the new stack: https://en.wikipedia.org/wiki/Inverse_distance_weighting :
-            dz_under_inv, dz_upper_inv=1/dz_under, 1/dz_upper
-            dz_sum = dz_under + dz_upper
-            dz_inv_sum = dz_under_inv + dz_upper_inv
-            # make interpolate intensities in new slide from the two closest slices in the mismatched stack:
-            new_slide = np.divide(np.multiply(stack[indices[0],:,:],dz_under_inv)+np.multiply(stack[indices[1],:,:],dz_upper_inv),dz_inv_sum)
-            
-            #save to new stack
-            stack_rescaled[i] = new_slide
+            if dz_under <= 0 or dz_upper <= 0:
+                # Degenerate spacing (duplicate AFP values, or an AFP outside the sampled range):
+                # inverse-distance weighting would divide by zero, so copy the nearest slice instead.
+                stack_rescaled[i] = stack[indices[0] if abs(dz_under) <= abs(dz_upper) else indices[1]]
+            else:
+                # we will use inverse distance weighting with power of 1 to interpolate the intensity in the new stack: https://en.wikipedia.org/wiki/Inverse_distance_weighting :
+                dz_under_inv, dz_upper_inv=1/dz_under, 1/dz_upper
+                dz_sum = dz_under + dz_upper
+                dz_inv_sum = dz_under_inv + dz_upper_inv
+                # make interpolate intensities in new slide from the two closest slices in the mismatched stack:
+                new_slide = np.divide(np.multiply(stack[indices[0],:,:],dz_under_inv)+np.multiply(stack[indices[1],:,:],dz_upper_inv),dz_inv_sum)
+                #save to new stack
+                stack_rescaled[i] = new_slide
             
             #debug
             # print('AFP new stack (um) ', afp_slide,# 'Mean intensity slide: ', np.mean(new_slide)*10000,
