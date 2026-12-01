@@ -1,0 +1,50 @@
+{
+  "grid_identical": true,
+  "grid_max_abs_diff_um": 0.0,
+  "layers": 84,
+  "channels": 4,
+  "shape_per_channel": [
+    84,
+    2048,
+    2048
+  ],
+  "cross_channel_correlation": "not measurable: the four channels carry different structures",
+  "stats": {
+    "ch0": {
+      "mean": 6.450585142258675,
+      "max": 1051.0,
+      "nonzero_fraction": 69.35660569898545,
+      "centroid_xy_um": [
+        337.7766092605962,
+        467.0293193445609
+      ]
+    },
+    "ch1": {
+      "mean": 29.25663930754508,
+      "max": 7324.0,
+      "nonzero_fraction": 97.20828571627217,
+      "centroid_xy_um": [
+        458.10097886804033,
+        416.805857100692
+      ]
+    },
+    "ch2": {
+      "mean": 1.1231221960436912,
+      "max": 1050.0,
+      "nonzero_fraction": 65.77569477019772,
+      "centroid_xy_um": [
+        356.472067385591,
+        468.2095345019999
+      ]
+    },
+    "ch3": {
+      "mean": 2.2156239017363517,
+      "max": 3169.0,
+      "nonzero_fraction": 83.48738608821746,
+      "centroid_xy_um": [
+        383.6857177700926,
+        434.7439300386191
+      ]
+    }
+  }
+}
