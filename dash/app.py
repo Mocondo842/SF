@@ -253,7 +253,7 @@ def f1f2_av(nn1,nn2,NA):
     Input('crit-val-radio', 'value')],
     prevent_initial_call=True,
     )
-def func(n_clicks, lamb, n1, n2, NA, chks, meastoggle):
+def func(n_clicks, lamb, n1, n2, NA, chks, meastoggle, critval):
     fig, _ = display_graph(lamb, n1, n2, NA, chks, meastoggle, critval)
     df = pd.DataFrame({d.name:pd.Series(d.y, index=d.x) for d in fig['data']})
     df.index.name = 'Depth [um]'
