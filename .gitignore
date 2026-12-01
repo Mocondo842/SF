@@ -1,0 +1,24 @@
+# --- SF fork deploy additions ---
+# Microscopy data must never enter the repository (single ND2 is ~2 GB).
+*.nd2
+*.tif
+*.tiff
+*.raw
+*.bin
+*.npy
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Run artefacts
+logs/
+charts/run-*/

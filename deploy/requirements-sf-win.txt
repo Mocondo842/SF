@@ -1,0 +1,30 @@
+# Windows / WSL deployment dependency set -- tested against hoogenboom-group/SF @ master
+# (0646583). Pins match a verified Python 3.11 venv; numpy<2 is required by the
+# legacy scipy/skimage/PSF-Extractor combination used by rescaling_of_microscopy_data.
+
+# packaging (PSF-Extractor still imports pkg_resources, removed in setuptools>=81)
+setuptools>=68,<81
+wheel
+
+# scientific stack
+numpy<2
+scipy
+pandas
+matplotlib
+scikit-image
+tifffile
+tqdm
+
+# notebooks
+jupyterlab
+voila
+ipywidgets
+ipympl
+mpl_interactions
+
+# dash app (app.py uses app.run_server and go.Line -> Dash 2.x + Plotly 5.x)
+dash>=2.14,<3
+plotly>=5.18,<6
+
+# verified versions at time of test: numpy 1.26.4 / scipy 1.17.1 / pandas 3.0.6 /
+# dash 2.18.2 / plotly 5.24.1 / tifffile 2026.3.3 / scikit-image 0.26.0
