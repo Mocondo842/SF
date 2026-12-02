@@ -3,18 +3,19 @@
 # sanitized = 归档副本已把 <LAB_HOST>/<LAB_PC>/<LAB_USER> 占位符代入；identical = 与原件字节相同
 # 原件已于本轮重构后从工作区根目录移除；按本清单可用 sha256 校验归档副本与原件一致
 
+
 d2e6afd1c30980d5153e20f09c7631d2a06f9787e3a4d42c502e3c69f3459e9f  DEPLOYMENT_REPORT.md  ->  deploy/docs/archive/v1/DEPLOYMENT_REPORT.md  [sanitized]
 1245b7aa8ae1c0f09cebea21c4e687532c4da22367d608f193900c15a17a9cab  TEST_REPORT_nd2.md  ->  deploy/docs/archive/v1/TEST_REPORT_nd2.md  [sanitized]
 da92e7784f631ac76c61300c0360445ba4db7cae9def809f58851f6320510d13  WINDOWS_DEPLOYMENT_GUIDE.md  ->  deploy/docs/archive/v1/WINDOWS_DEPLOYMENT_GUIDE.md  [sanitized]
-390218ad5ddd32e6995834117d8aa95b49a2c39812152d007e88b233d861a8e0  bf_convert.ijm  ->  deploy/docs/archive/v1/scripts/bf_convert.ijm  [identical]
+390218ad5ddd32e6995834117d8aa95b49a2c39812152d007e88b233d861a8e0  bf_convert.ijm  ->  deploy/docs/archive/v1/scripts/bf_convert.ijm  [sanitized]
 1ab6fdb2520c346865a24f3e47ba5ca7a0922e7242fbd4c61bb8827fc7fd9b66  run_rescale.py  ->  deploy/docs/archive/v1/scripts/run_rescale.py  [identical]
 0aea032151e0c7244984385575c80ba542ff6911a401d65d243d2c11d604d078  Nd2Dump.java  ->  deploy/docs/archive/v1/scripts/Nd2Dump.java  [identical]
 380360a149980d8776bc21bbaef0a1008353a2e9600a0a7c24eeda191eef9144  run_dash_local.py  ->  deploy/docs/archive/v1/scripts/run_dash_local.py  [identical]
-8b983cb790566469eae1125332adbb728f99d68a33b5e501c26f008f650cc01a  requirements-sf-win.txt  ->  deploy/docs/archive/v1/scripts/requirements-sf-win.txt  [identical]
-720204b5e16e79ad33d177b0d5a4a1dd6d3a8cda1842e28ea025e5613bc9aaea  .fix_nb.py  ->  deploy/docs/archive/v1/tools/.fix_nb.py  [sanitized]
-b483c40f19bda4d985452f012ffaa18ead4658abe56968cb031009d040b7f058  .patch_nb.py  ->  deploy/docs/archive/v1/tools/.patch_nb.py  [sanitized]
-fe11766ed050fc69e7e1cbc8d17067aef7d11b82972bbe1eebfab312353e5db4  .probe_tif.py  ->  deploy/docs/archive/v1/tools/.probe_tif.py  [sanitized]
-ea988c4b5da384d1b6a0f9f4035e1632eaec5ad7854fbd7351b49603b77afe04  .tif_test.py  ->  deploy/docs/archive/v1/tools/.tif_test.py  [sanitized]
+8b983cb790566469eae1125332adbb728f99d68a33b5e501c26f008f650cc01a  requirements-sf-win.txt  ->  deploy/docs/archive/v1/scripts/requirements-sf-win.txt  [sanitized]
+720204b5e16e79ad33d177b0d5a4a1dd6d3a8cda1842e28ea025e5613bc9aaea  .fix_nb.py  ->  deploy/docs/archive/v1/tools/.fix_nb.py  [identical]
+b483c40f19bda4d985452f012ffaa18ead4658abe56968cb031009d040b7f058  .patch_nb.py  ->  deploy/docs/archive/v1/tools/.patch_nb.py  [identical]
+fe11766ed050fc69e7e1cbc8d17067aef7d11b82972bbe1eebfab312353e5db4  .probe_tif.py  ->  deploy/docs/archive/v1/tools/.probe_tif.py  [identical]
+ea988c4b5da384d1b6a0f9f4035e1632eaec5ad7854fbd7351b49603b77afe04  .tif_test.py  ->  deploy/docs/archive/v1/tools/.tif_test.py  [identical]
 f2294d7414297630c241708924934db0673ed84620295d4553152145f39eaa78  .utils_smoke.py  ->  deploy/docs/archive/v1/tools/.utils_smoke.py  [sanitized]
 a1fd1eb9ad60687282053530984200f3a627a075849c8c17a795d13e845633ed  parameters.txt  ->  deploy/docs/archive/v1/data/parameters.txt  [identical]
 524d84061752d5e194964eaede65c37ad7eff886f1a953f148dcf4daae1265af  rescale_result.json  ->  deploy/docs/archive/v1/data/rescale_result.json  [identical]

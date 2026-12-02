@@ -1,212 +1,162 @@
-# ND2 test report v2 - multi-channel, 405-DAPI-anchored rescaling
+# 显微数据测试报告 v2：多通道、以 405-DAPI 为锚的重缩放
 
-Run: on the Windows analysis host (`<TARGET_HOST>`), via WinRM HTTPS 5986 + NTLM.
-Target paths are written as `<IMG>` = `C:\Users\<LAB_USER>\APP\ImageSF`.
+运行环境：Windows 分析主机（`<TARGET_HOST>`），经 WinRM HTTPS 5986 + NTLM 远程编排。目标机路径统一写作 `<IMG>` = `C:\Users\<LAB_USER>\APP\ImageSF`。
 
-> **v1 conclusion withdrawn.** An earlier report of this workspace treated the file as a
-> **248-plane single-channel Z stack** and ran depth-dependent rescaling on all 248 planes.
-> That was wrong: the acquisition is **62 Z x 4 channels = 248 planes**, plane order is
-> **channel-fastest** (`index = c + 4*z`), and the correct rescaling target is the
-> **405 / DAPI channel**. All v1 numbers (248 -> 216 layers, sf 0.7249-0.8724) are void.
-> Evidence for the correction is in section 2.
+> **v1 结论已撤回。** 本工作区早先的报告把该文件当成 **248 平面的单通道 Z 栈**，并对全部 248 个平面做深度相关重缩放。那是错的：采集实际是 **62 个 Z 层 x 4 个通道 = 248 个平面**，平面顺序为**通道最快**（`index = c + 4*z`），正确的重缩放对象是 **405 / DAPI 通道**。v1 的全部数字（248 -> 216 层、sf 0.7249-0.8724）作废。更正依据见第 2 节；v1 原文见 [归档](../archive/v1/index.md)。
 
-## 1. Object and true metadata
+## 1. 对象与真实元数据
 
-| item | value | source |
+| 项目 | 值 | 来源 |
 | --- | --- | --- |
-| file | `b3bupai  0.418um 2048 -10degree - Deconvolved 20 iterations, Type Richardson-Lucy.nd2` | `data\in\` |
-| size | 2,081,005,568 bytes (1984.6 MiB) | file system + `source_bytes` |
-| container | Nikon ND2, read by Bio-Formats 8.5.0 | `logs\nd2_channels.txt` |
-| sizeX / sizeY | 2048 x 2048 | same |
-| **sizeC / sizeZ / sizeT** | **4 / 62 / 1** | same (`imageCount=248`, `dimensionOrder=XYCZT`) |
-| pixel type | uint16, little endian, not RGB, not interleaved | same |
-| XY pixel | 0.417745 um | `G.dCalibration` |
-| Z step | 2.241875 um | `G.dZStep`, `G.dZAxisCalibration` |
-| objective | `PLAN APO lambdaD 10x OFN25 DIC N1`, NA 0.45 | `G.sObjective`, `G.dObjectiveNA` |
-| immersion | `G.dRefractIndex1 = 1.0`, `G.dRefractIndex2 = 1.0` (dry, as recorded) | metadata |
-| stage angle | `dAngle = -10.0` inside the `GalvanoScanner` configuration block | `G.Configuration #1` |
-| channels | `DAPI, FITC (Fluorescein Isothiocyanate), TRITC, Cy5` in that order | `sFluorescentDye` |
-| emission bands | 429-474, 505-548, 571-602, 662-737 nm | `vectEmissionsFrom0..3` / `vectEmissionsTo0..3` |
+| 文件 | `b3bupai  0.418um 2048 -10degree - Deconvolved 20 iterations, Type Richardson-Lucy.nd2` | `data\in\` |
+| 大小 | 2,081,005,568 字节（1984.6 MiB） | 文件系统 + `source_bytes` |
+| 容器 | Nikon ND2，Bio-Formats 8.5.0 读取 | `logs\nd2_channels.txt` |
+| sizeX / sizeY | 2048 x 2048 | 同上 |
+| **sizeC / sizeZ / sizeT** | **4 / 62 / 1** | 同上（`imageCount=248`，`dimensionOrder=XYCZT`） |
+| 像素类型 | uint16，小端，非 RGB，非交错 | 同上 |
+| XY 像素 | 0.417745 um | `G.dCalibration` |
+| Z 步长 | 2.241875 um | `G.dZStep`、`G.dZAxisCalibration` |
+| 物镜 | `PLAN APO lambdaD 10x OFN25 DIC N1`，NA 0.45 | `G.sObjective`、`G.dObjectiveNA` |
+| 浸没 | `G.dRefractIndex1 = 1.0`、`G.dRefractIndex2 = 1.0`（记录值为干式） | 元数据 |
+| 载物台角度 | `dAngle = -10.0`，位于 `GalvanoScanner` 配置块内 | `G.Configuration #1` |
+| 通道 | `DAPI、FITC (Fluorescein Isothiocyanate)、TRITC、Cy5`，按此顺序 | `sFluorescentDye` |
+| 发射带 | 429-474、505-548、571-602、662-737 nm | `vectEmissionsFrom0..3` / `vectEmissionsTo0..3` |
 
-### 1.1 Optics used for the rescaling (user-confirmed)
+### 1.1 重缩放所用的光学参数（经用户确认）
 
-Sample in a 0.17 mm glass-bottom dish, medium water n2 = 1.33; air between objective
-and dish, n1 = 1.0; the objective is already corrected for the 0.17 mm glass. The
-rescaling anchor is the DAPI emission band, taken at lambda_0 = **0.461 um** (centre of
-429-474 nm). NA 0.45, XY 0.417745 um, Z 2.241875 um.
+样品在 0.17 mm 玻璃底皿中，介质为水 n2 = 1.33；物镜与皿之间为空气 n1 = 1.0；物镜本身已对 0.17 mm 玻璃做校正。重缩放锚定 DAPI 发射带，取 lambda_0 = **0.461 um**（429-474 nm 的中心）。NA 0.45，XY 0.417745 um，Z 2.241875 um。
 
-## 2. Evidence that the stack is 62 Z x 4 C (not 248 Z)
+## 2. 该栈是 62 Z x 4 通道（不是 248 层 Z）的证据
 
-Three independent checks, all from the real data:
+三项独立检查，全部来自真实数据：
 
-1. **Metadata Z positions.** `S.Z position for position, plane #NNN` is present for all
-   248 planes but resolves to only **62 distinct values**, each occurring exactly **4 times**.
-2. **Adjacency correlation.** Taking every 4th plane (stride 4) as one series and
-   correlating neighbours gives a mean correlation of **0.987 / 0.965 / 0.917 / 0.971**
-   for the four stride classes (minimum 0.870). Splitting the file into four consecutive
-   blocks of 62 planes instead gives **0.125 / 0.178 / 0.255 / 0.125** (minimum -0.039).
-   Only the stride-4 grouping is a Z stack.
-3. **Per-plane intensity pattern.** Plane means repeat with period 4 (for example
-   `7.13, 16.30, 0.44, 1.59, 7.09, 17.21, 0.46, 1.64, ...`): four interleaved channels with
-   very different brightness, not one monotone Z sequence.
+1. **元数据 Z 位置。** `S.Z position for position, plane #NNN` 在 248 个平面上都有，但只解析出 **62 个不同取值**，每个恰好出现 **4 次**。
+2. **相邻相关性。** 按步长 4 取平面（即每隔 4 个取一个）作为一组序列，相邻平面相关均值四个步长类分别为 **0.987 / 0.965 / 0.917 / 0.971**（最小 0.870）。若把文件切成四段连续的 62 平面，则得到 **0.125 / 0.178 / 0.255 / 0.125**（最小 -0.039）。只有按步长 4 分组才是 Z 栈。
+3. **逐平面强度模式。** 平面均值以 4 为周期重复（例如 `7.13, 16.30, 0.44, 1.59, 7.09, 17.21, 0.46, 1.64, ...`）：四个亮度差异很大的通道交错，而不是单调的 Z 序列。
 
-**Channel identity.** `sFluorescentDye` lists the four dyes in acquisition order
-(`DAPI, FITC, TRITC, Cy5`) and `vectEmissionsFrom0 = [429, 505, 571, 662]` starts with the
-DAPI band, so **channel 0 is the 405 / DAPI channel**. This is the rescaling anchor.
+**通道身份。** `sFluorescentDye` 按采集顺序列出四种染料（`DAPI、FITC、TRITC、Cy5`），`vectEmissionsFrom0 = [429, 505, 571, 662]` 以 DAPI 波段打头，因此 **通道 0 就是 405 / DAPI 通道**，即重缩放锚。
 
-**Caveat on the Z metadata.** The recorded Z position is not clean enough to sort planes:
-its run-length encoding contains `x1` and `x3` fragments between planes about #52-#140
-(the sequence even steps back to 4743 um at plane #60). Plane indexing therefore relies on
-the documented Bio-Formats order (`index = c + sizeC*z`) plus the stride-4 correlation,
-never on the Z metadata values.
+**Z 元数据的一个坑。** 记录的 Z 位置不够干净，不能用来排序平面：它的游程编码在第 52-140 平面之间夹有 `x1`、`x3` 片段（第 60 平面甚至回退到 4743 um）。因此平面索引只依赖有据可查的 Bio-Formats 顺序（`index = c + sizeC*z`）加步长 4 相关性，绝不用 Z 元数据取值。
 
-## 3. Plane dump (Nd2Dump v2)
+## 3. 平面导出（Nd2Dump v2）
 
-`scripts/Nd2Dump.java` v2 writes `z%03d_c%d.raw` instead of `slice_%04d.raw`, so the channel
-index can never be lost again, and records `sizeC/sizeZ/sizeT/dimensionOrder` plus the
-per-channel name and emission wavelength.
+`scripts/Nd2Dump.java` v2 改为写 `z%03d_c%d.raw`（而不是 `slice_%04d.raw`），通道索引从此不会再丢，同时记录 `sizeC/sizeZ/sizeT/dimensionOrder` 以及每通道名称与发射波长。
 
-| check | expected | measured |
+| 检查 | 期望 | 实测 |
 | --- | --- | --- |
-| plane files | 248 | 248 |
-| bytes | 248 x 8,388,608 = 2,080,374,784 | 2,080,374,784 |
-| `z000_c0.raw` ... `z061_c3.raw` | present | present |
-| files per channel | 62 | 62 (`_c0` and `_c3` counted) |
-| reader geometry | sizeC 4, sizeZ 62, sizeT 1 | identical, `geometry_note = reader geometry` |
+| 平面文件数 | 248 | 248 |
+| 字节数 | 248 x 8,388,608 = 2,080,374,784 | 2,080,374,784 |
+| `z000_c0.raw` ... `z061_c3.raw` | 存在 | 存在 |
+| 每通道文件数 | 62 | 62（`_c0` 与 `_c3` 各计一次） |
+| 读取器几何 | sizeC 4、sizeZ 62、sizeT 1 | 一致，`geometry_note = reader geometry` |
 
-## 4. Tilt: the -10 deg in the metadata is NOT an uncompensated sample tilt
+## 4. 倾角：元数据里的 -10 度不是未补偿的样品倾斜
 
-This is the second correction to the earlier plan, which assumed the -10 deg stage angle
-had to be undone by a rigid shear.
+这是对早先计划的第二处更正——原计划假定载物台 -10 度角需要用刚体剪切来抵消。
 
-**Direct geometric measurement.** Phase correlation between consecutive Z planes of the
-DAPI channel (1024 x 1024 central ROI, Hann window, sub-pixel peak fit) over 61 steps:
+**直接几何测量。** 对 DAPI 通道相邻 Z 平面做相位相关（1024 x 1024 中心 ROI、Hann 窗、亚像素峰值拟合），跨 61 步：
 
-| quantity | value |
+| 量 | 值 |
 | --- | --- |
-| cumulative dx | **-0.065 px** |
-| cumulative dy | **+0.087 px** |
-| implied tilt | **-0.011 deg** (x), 0.015 deg (y) |
-| shift expected if -10 deg were uncompensated | **57.7 px** (136.75 um x tan 10 deg / 0.4177 um) |
+| 累积 dx | **-0.065 px** |
+| 累积 dy | **+0.087 px** |
+| 隐含倾角 | **-0.011 度**（x）、0.015 度（y） |
+| 若 -10 度确为未补偿倾斜应有的位移 | **57.7 px**（136.75 um x tan 10 度 / 0.4177 um） |
 
-A 57.7 px drift would be impossible to miss; the measurement is three orders of magnitude
-smaller. **No tilt correction is applied** (`applied_deg = 0.0`).
+57.7 px 的漂移不可能看漏；实测值比它小三个数量级。**因此不做倾角校正**（`applied_deg = 0.0`）。
 
-**Why a sharpness-based estimator is not trustworthy here.** The 8x8 tile "sharpest Z"
-map is scattered over the whole 0-61 range with a plane-fit residual of **22.2 layers**, and
-an 8-strip variant returns -5.08 deg (Y) and +6.24 deg (X) for the same channel - mutually
-contradictory. The per-plane mean intensity also decays from 7.12 to 4.54 along Z, so any
-sharpness metric is partly tracking signal loss, not focus. `tilt.py` reports the
-phase-correlation result as the measurement and the sharpness residual as a caveat.
+**为什么基于锐度的估计在这里不可信。** 8 x 8 分块的「最清晰 Z」图散布在整个 0-61 区间，平面拟合残差 **22.2 层**；换成 8 条带的变体，对同一通道给出 -5.08 度（Y）与 +6.24 度（X）——互相矛盾。逐平面平均强度又沿 Z 从 7.12 衰减到 4.54，任何锐度指标都会部分地在跟踪信号衰减而非离焦。`tilt.py` 因此把相位相关结果作为测量值上报，把锐度残差作为注意事项列出。
 
-`dAngle = -10` sits inside the `GalvanoScanner` configuration block, i.e. it is a
-**scan-field** parameter that was already applied during acquisition.
+`dAngle = -10` 位于 `GalvanoScanner` 配置块内，是**扫描场**参数，采集时已经生效。
 
-## 5. 405-DAPI-anchored rescaling
+## 5. 以 405-DAPI 为锚的重缩放
 
-Command:
+命令：
 
-```
-python scripts\rescale_channels.py --planes-dir <IMG>\data\in\planes_zc --sf-dir <IMG>\SF \
-    --out <IMG>\data\out\v2 --size-c 4 --size-z 62 --anchor 0 \
+```powershell
+python scripts\rescale_channels.py --planes-dir <IMG>\data\in\planes_zc --sf-dir <IMG>\SF ^
+    --out <IMG>\data\out\v2 --size-c 4 --size-z 62 --anchor 0 ^
     --NA 0.45 --n1 1.0 --n2 1.33 --lam 0.461 --crit Lyakin --tilt auto
 ```
 
-| quantity | value |
+| 量 | 值 |
 | --- | --- |
-| input | 4 channels x 62 Z x 2048 x 2048 uint16 |
-| output | **84 layers x 4 channels x 2048 x 2048 uint16** |
-| scaling factor | **1.3631777**, constant over the whole stack |
-| AFP grid end | **186.0756 um** |
-| layer ratio | 84 / 62 = **1.354839** |
-| AFP grid difference between channels | **0.0 um** (element-wise identical) |
-| runtime | 30.6 s for all four channels (5.4 s per channel) |
-| output file | `rescaled_zc_v2.tif`, 2,818,658,448 bytes, 336 pages, axes **ZCYX** |
+| 输入 | 4 通道 x 62 Z x 2048 x 2048 uint16 |
+| 输出 | **84 层 x 4 通道 x 2048 x 2048 uint16** |
+| 缩放因子 | **1.3631777**，整栈恒定 |
+| AFP 网格终点 | **186.0756 um** |
+| 层比 | 84 / 62 = **1.354839** |
+| 通道间 AFP 网格差 | **0.0 um**（逐元素相同） |
+| 运行时间 | 四通道 30.6 s（约 5.4 s/通道） |
+| 输出文件 | `rescaled_zc_v2.tif`，2,818,658,448 字节，336 页，轴序 **ZCYX** |
 
-The scaling factor is a constant because the Lyakin cap dominates over the entire depth
-range: the uncapped curve only crosses 1.3631777 at 170.2 um (lambda 0.461 um), while the
-stack is 136.75 um deep. It is therefore correct that every layer is interpolated with the
-same weights - and that is exactly why one mapping can serve all channels.
+缩放因子之所以是常量，是因为 Lyakin 截断在整个深度范围内占主导：未截断曲线要到 170.2 um（lambda 0.461 um）才越过 1.3631777，而栈深只有 136.75 um。因此每一层都用同一套权重插值是正确的——这也正是一套映射能服务全部通道的原因。
 
-For reference only: the uncapped (`crit=None`) curve runs from about 1.68 at the surface to
-1.37 at the bottom; it is *not* used, because capping is the upstream default and physically
-motivated.
+仅供对照：未截断（`crit=None`）曲线约从表面的 1.68 降到栈底的 1.37；**不采用**，因为截断是上游默认且有其物理动机。
 
-### 5.1 Why 84 layers and not 62 x 1.3632 = 84.5
+### 5.1 为什么是 84 层而不是 62 x 1.3632 = 84.5
 
-`rescale_stack` builds the new grid as `np.arange(0, afp_end, ps_z)` with
-`afp_end = 61 x ps_z x sf = 186.4205 um`, which yields **84** samples whose last value is
-**186.0756 um** (`rescale_v2.json`, `afp_end_um`). The realised ratio is therefore 1.354839,
-slightly below the naive 1.3632; the grid is closed on the low side by construction of
-`arange`. Both numbers appear in this report on purpose: 1.3632 is the *scaling factor*,
-1.354839 is the *layer ratio*.
+`rescale_stack` 用 `np.arange(0, afp_end, ps_z)` 生成新网格，其中 `afp_end = 61 x ps_z x sf = 186.4205 um`，实际得到 **84** 个采样点，末值为 **186.0756 um**（见 `rescale_v2.json` 的 `afp_end_um`）。因此实现的层比是 1.354839，略低于朴素的 1.3632；这是 `arange` 在右端闭合与否造成的。本报告同时给出两个数是有意的：1.3632 是**缩放因子**，1.354839 是**层比**。
 
-### 5.2 Per-channel statistics (from `merge_check.json`)
+### 5.2 各通道统计（来自 `merge_check.json`）
 
-| channel | dye | mean | max | nonzero % | centroid (um) |
+| 通道 | 染料 | 均值 | 最大值 | 非零占比 % | 质心 (um) |
 | --- | --- | --- | --- | --- | --- |
 | 0 | DAPI | 6.45 | 1051 | 69.4 | 337.8, 467.0 |
 | 1 | FITC | 29.26 | 7324 | 97.2 | 458.1, 416.8 |
 | 2 | TRITC | 1.12 | 1050 | 65.8 | 356.5, 468.2 |
 | 3 | Cy5 | 2.22 | 3169 | 83.5 | 383.7, 434.7 |
 
-Channel 2 (TRITC) is dominated by a uniform speckle background (p99.5 = 29 against a mean
-of 1.12) and shows no pronounced structure in its maximum projection. It is kept in the
-volume because the acquisition contains it, but it should not be read as a stained channel
-without further inspection.
+通道 2（TRITC）被均匀的斑点背景主导（p99.5 = 29，而均值 1.12），最大投影里看不到明确结构。它仍在体数据中，因为采集里确实有；但在进一步检查之前不应把它当作染色通道来解读。
 
-## 6. Cross-channel consistency: what is and is not measurable
+## 6. 通道间一致性：哪些可测、哪些不可测
 
-The plan originally asked for "inter-channel centroid / correlation deviation <= 0.5 um".
-**That metric is not measurable on this data and was replaced by a constructive assertion.**
-Phase correlation between different channels at the same Z gives peaks of only
-**0.007-0.010** (versus 0.43 for the same channel at adjacent Z) and offsets that jump
-between 5 px and 216 px from plane to plane: the four channels image different structures,
-so their cross-correlation is noise.
+原计划要求「通道间质心 / 相关偏差 <= 0.5 um」。**该指标在本数据上不可测，已改为构造性断言。**
 
-What is asserted instead, and passes:
+同一 Z 上不同通道做相位相关，峰值只有 **0.007-0.010**（同一通道相邻 Z 是 0.43），且偏移在平面间从 5 px 跳到 216 px：四个通道看的是不同结构，其互相关就是噪声。
 
-* all four channels produce **the same AFP grid** (`max |difference| = 0.0 um`, tolerance 1e-9);
-* all four channels have **identical shape** `(84, 2048, 2048)`;
-* the driver **aborts** if any channel grid differs from the anchor, so a silent
-  misalignment cannot reach the output.
+改为断言、并已通过的项：
 
-That is the property the merge actually needs: same grid, same length, same voxel pitch.
+* 四个通道产出**同一个 AFP 网格**（`max |difference| = 0.0 um`，容差 1e-9）；
+* 四个通道形状**完全相同**，均为 `(84, 2048, 2048)`；
+* 任一通道网格与锚不一致时驱动**中止**，静默错位无法进入成品。
 
-## 7. Products
+这才是合并真正需要的性质：同一网格、同一长度、同一体素间距。
 
-| file | size | content |
+## 7. 产物
+
+| 文件 | 大小 | 内容 |
 | --- | --- | --- |
-| `rescaled_zc_v2.tif` | 2,818,658,448 B | 84 x 4 x 2048 x 2048 uint16 BigTIFF, axes ZCYX, page order `z*sizeC + c` |
-| `rescaled_ch0..3_float32.tif` | 1,409,309,452 B each | one channel per file, float32 |
-| `parameters.txt` | 312 B | X/Y/Z nm, NA, n1, n2, lambda, crit, in/out slice counts |
-| `rescale_v2.json` | 2,883 B | parameters, full AFP grid, sf, tilt decision, timing |
-| `merge_check.json` | 1,135 B | grid equality proof and per-channel statistics |
-| `per_z_mean.npy` | 2,112 B | per-layer mean per channel |
-| `charts\*.png` | 5 files | see section 8 |
+| `rescaled_zc_v2.tif` | 2,818,658,448 字节 | 84 x 4 x 2048 x 2048 uint16 BigTIFF，轴序 ZCYX，页序 `z*sizeC + c` |
+| `rescaled_ch0..3_float32.tif` | 每个 1,409,309,452 字节 | 单通道一文件，float32 |
+| `parameters.txt` | 312 字节 | X/Y/Z nm、NA、n1、n2、lambda、crit、输入/输出层数 |
+| `rescale_v2.json` | 2,883 字节 | 参数、完整 AFP 网格、sf、倾角决策、耗时 |
+| `merge_check.json` | 1,135 字节 | 网格一致性证明与逐通道统计 |
+| `per_z_mean.npy` | 2,112 字节 | 每层每通道均值 |
+| `charts\*.png` | 5 个文件 | 见第 8 节 |
 
-The v1 products (`converted_full.tif`, `rescaled_fallback_*`) remain in `data\out\` as
-history and are marked **superseded**; nothing was deleted.
+v1 产物（`converted_full.tif`、`rescaled_fallback_*`）仍留在 `data\out\` 作历史，并标记为**已被取代**；没有删除任何文件。
 
-## 8. Figures
+## 8. 图表
 
-| figure | content |
+| 图 | 内容 |
 | --- | --- |
-| `chart_channels_mip.png` | one maximum projection per channel, DAPI highlighted |
-| `chart_dapi_before_after_xz.png` | DAPI central XZ, 62 raw planes vs 84 rescaled layers |
-| `chart_tilt_estimate.png` | cumulative inter-plane drift vs the 57.7 px a -10 deg tilt would need |
-| `chart_sf_curve.png` | sf(z) for Lyakin / None / Loginov, and its wavelength independence |
-| `chart_multichannel_alignment.png` | normalised per-layer means of all channels + centroids |
+| `chart_channels_mip.png` | 每通道一张最大投影，DAPI 高亮 |
+| `chart_dapi_before_after_xz.png` | DAPI 中央 XZ 切面：62 个原始平面 vs 84 个重缩放层 |
+| `chart_tilt_estimate.png` | 跨平面累积漂移 vs -10 度倾斜应有的 57.7 px |
+| `chart_sf_curve.png` | Lyakin / None / Loginov 三种理论下的 sf(z)，以及它与波长无关的事实 |
+| `chart_multichannel_alignment.png` | 全通道逐层归一化均值 + 质心 |
 
-## 9. Known limitations
+## 9. 已知限制
 
-* **No tilt correction is applied**, because the measurement says there is nothing to
-  correct. If the sample were later shown to be tilted, `tilt.py apply_tilt` is available,
-  but it would have to be re-derived from data, not from `dAngle`.
-* **Channel 2 carries no clear structure**; see section 5.2.
-* **Cross-channel registration is not verified by correlation**, only by construction
-  (shared grid). A bead-calibration stack would be needed to measure true channel
-  registration.
-* **Single series**: the file has one series; no multi-position handling.
-* The `dRefractIndex1/2 = 1.0` metadata values are the instrument defaults and were
-  overridden by the user-confirmed optics (air objective / water sample).
+* **不做倾角校正**，因为实测表明没有需要校正的东西。若日后证明样品确有倾斜，`tilt.py apply_tilt` 可用，但倾角必须重新从数据测出来，不能取 `dAngle`。
+* **通道 2 没有明确结构**，见 5.2。
+* **通道间配准未经相关验证**，只由构造保证（共享网格）。要测真实通道配准，需要微球标定栈。
+* **单 series**：文件只有一个 series，无多位置处理。
+* 元数据里 `dRefractIndex1/2 = 1.0` 是仪器默认值，已被用户确认的光学参数（空气物镜 / 水介质样品）覆盖。
+
+## 相关文档
+
+* 为什么一套映射够用：[多通道重缩放](multichannel-rescaling.md)
+* 三个 JSON 的逐字段释义：[证据字段说明](../reference/evidence.md)
+* v1 原文与撤回前的数字：[归档说明](../archive/v1/index.md)

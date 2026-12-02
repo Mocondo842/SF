@@ -1,58 +1,81 @@
-# SF deploy bundle
+# SF 部署包（deploy bundle）
 
-Deployment assets, data-processing drivers and test evidence for
-[hoogenboom-group/SF](https://github.com/hoogenboom-group/SF)
-(depth-dependent rescaling of refractive-index-mismatched microscopy stacks).
+把 hoogenboom-group/SF 的深度相关重缩放做成可在 Windows 上一键跑通、并带完整文档的部署包。
 
-This subtree is additive: it does not modify or shadow any upstream file except the
-three upstream defects listed under "Upstream fixes".
+## 背景
 
-## Layout
+[hoogenboom-group/SF](https://github.com/hoogenboom-group/SF) 是论文《Depth-dependent scaling of axial distances in light microscopy》（Loginov 等，[OPTICA 520595](https://doi.org/10.1364/OPTICA.520595)）的配套软件，提供折射率失配下随深度变化的轴向重缩放。上游仓库不是可安装的 Python 包，也没有操作文档，直接照论文跑会撞上若干环境与数据模型问题。
 
-```
-deploy/
-  requirements-sf-win.txt        dependency set (Windows venv, Python 3.11)
-  scripts/
-    run_dash_local.py            Dash launcher (rewrites the hardcoded PythonAnywhere path)
-    run_dash.cmd  run_voila.cmd  run_pip_install.ps1
-    Nd2Dump.java                 Bio-Formats plane dumper, writes z###_c###.raw (v2)
-    nd2dump.cmd                  compiles + runs Nd2Dump with the Fiji-bundled JDK
-    rescale_channels.py          channel-aware rescaling; one AFP grid for all channels
-    tilt.py                      tilt diagnostics (phase correlation) + rigid shear
-    make_charts.py               figures for the multi-channel run
-  docs/
-    WINDOWS_DEPLOYMENT_GUIDE.md  end-to-end Windows deployment, tested
-    DEPLOYMENT_REPORT.md         what was installed and verified, round by round
-    TEST_REPORT_nd2.md           ND2 test report v2 (supersedes the v1 conclusion)
-    MULTICHANNEL_RESCALING.md    why one mapping serves every channel, with numbers
-    rescale_v2.json merge_check.json tilt_estimate.json   machine-readable results
-  charts/                       figures produced by the run
-```
+本目录是本 fork 唯一新增的子树 `deploy/`：脚本、图表、机器可读结果与全部文档。它只增不改——除了下面「上游修复」列出的三处缺陷，不修改也不遮蔽任何上游文件。仓库根目录的 `README.md` 是上游原文（英文），有意保持不动。
 
-## Upstream fixes (separate, revertable commits)
+## 安装
 
-1. `rescaling_of_microscopy_data/utils.py` - `rescale_stack` returned an all-NaN stack
-   when `n1 == n2` (identity scaling gives zero AFP spacing, so the inverse-distance
-   weights divide by zero). Now returns identity, and the interpolation loop tolerates
-   degenerate spacing instead of dividing by zero.
-2. `rescaling_of_microscopy_data/depth_dependent_rescaling.ipynb` - data path and optics
-   are read from `SF_DATA_DIR`, `SF_N1`, `SF_N2`, `SF_NA`, `SF_LAMBDA_UM`,
-   `SF_PS_XY_UM`, `SF_PS_Z_UM`, `SF_STACK_NAME`, with defaults that reproduce the
-   shipped example.
-3. `dash/app.py` - the CSV-export callback declared `critval` as an Input but never
-   accepted it as a parameter, so `display_graph(...)` raised `NameError` on export.
-
-## Quick start (Windows)
+先备好 Python 3.11 与一份 SF 检出，然后在仓库内跑安装脚本（幂等，可重跑）：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File deploy\scripts\run_pip_install.ps1
-deploy\scripts\run_dash.cmd
 ```
 
-For the full pipeline (ND2 -> planes -> rescaling -> charts) see
-`docs/WINDOWS_DEPLOYMENT_GUIDE.md`.
+脚本会给 `<SF>\.venv` 建环境并装 [requirements-sf-win.txt](requirements-sf-win.txt)。装完还要写一个 `psf_extra` 兼容垫片，否则 SF 的 `utils.py` 导入失败。完整步骤（含 winget 不可用时的官方安装包路径、PSF-Extractor 本地安装）见 [Windows 部署](docs/how-to/deploy-windows.md)。
 
-## Data policy
+## 使用
 
-No microscopy data is committed. `.gitignore` excludes `*.nd2`, `*.tif`, `*.raw`,
-`*.bin`, `*.npy` and `__pycache__`; the repository stays under 10 MB.
+最短路径是起服务并确认页面能打开：
+
+```powershell
+deploy\scripts\run_dash.cmd 8050
+deploy\scripts\run_voila.cmd 8866
+# 期望 http://127.0.0.1:8050/ 与 http://127.0.0.1:8866/ 均 200
+```
+
+要把 `.nd2` 变成重缩放后的多通道体数据与图表，见 [从 ND2 到成图](docs/how-to/nd2-to-charts.md)。
+
+## 目录结构
+
+```text
+deploy/
+  requirements-sf-win.txt        依赖清单（Windows venv，Python 3.11）
+  scripts/
+    run_pip_install.ps1          建/更新 venv 并装依赖
+    run_dash_local.py            Dash 启动器（替换上游硬编码的 PythonAnywhere 路径）
+    run_dash.cmd  run_voila.cmd  两个服务的脱会话启动包装
+    Nd2Dump.java                 Bio-Formats 平面导出，写 z###_c###.raw
+    nd2dump.cmd                  编译并调用 Nd2Dump（用 Fiji 自带 JDK）
+    rescale_channels.py          多通道重缩放；全部通道共用一个 AFP 网格
+    tilt.py                      相位相关倾角测量（另有 apply_tilt 函数做刚性剪切）
+    make_charts.py               5 张图的生成器
+  docs/                          唯一文档树，入口是 docs/index.md
+  charts/                        实测产出的图（_superseded_v1/ 为已取代的 v1 图）
+```
+
+## 上游修复
+
+三处缺陷各自独立提交，可单独 `git revert`：
+
+1. `rescaling_of_microscopy_data/utils.py`——`n1 == n2` 时 `rescale_stack` 返回全 NaN（恒等缩放下 AFP 间距为 0，反距离权重除零）。现在返回恒等结果，插值循环也容忍退化间距。
+2. `rescaling_of_microscopy_data/depth_dependent_rescaling.ipynb`——数据路径与光学参数改为读 `SF_DATA_DIR`、`SF_N1`、`SF_N2`、`SF_NA`、`SF_LAMBDA_UM`、`SF_PS_XY_UM`、`SF_PS_Z_UM`、`SF_STACK_NAME`，默认值复现示例数据。
+3. `dash/app.py`——CSV 导出回调声明了 `critval` 输入却未接收该参数，导出时抛 `NameError`。
+
+## 数据策略
+
+不提交任何显微数据：`.gitignore` 排除 `*.nd2`、`*.tif`、`*.tiff`、`*.raw`、`*.bin`、`*.npy`、`logs/` 与 `charts/run-*/`。入库内容体积可用 `git ls-files -z | xargs -0 du -cb | tail -1` 复核。
+
+## 文档
+
+文档全部位于 [docs/](docs/index.md)，按 Diátaxis 四象限组织：
+
+| 想知道什么 | 从哪开始 |
+| --- | --- |
+| 第一次跑起来 | [教程](docs/tutorials/first-run.md) |
+| 部署、处理数据、运维服务 | [操作指南](docs/how-to/deploy-windows.md) |
+| 参数、字段、依赖版本 | [参考](docs/reference/scripts.md) |
+| 为什么这样设计、结论从哪来 | [解释](docs/explanation/multichannel-rescaling.md) |
+| v1 时代的旧文档 | [归档](docs/archive/v1/index.md) |
+
+## 参与贡献
+
+数据不入库、脚本放 `deploy/scripts`、文档改动同步 `CHANGELOG.md`、提交前文档审计必须 exit 0。细则见 [CONTRIBUTING.md](CONTRIBUTING.md)，分支与发布约定见 [WORKFLOW.md](WORKFLOW.md)。
+
+## 许可证
+
+CC BY 4.0（Attribution 4.0 International），见仓库根目录 `LICENSE`。上游软件与论文版权归 Ernest van der Wee、Daan Boltje、Sergey Loginov。

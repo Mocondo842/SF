@@ -1,111 +1,93 @@
-# Multi-channel rescaling: one mapping for every channel
+# 多通道重缩放：一套映射服务全部通道
 
-Question: for a 4-channel ND2 acquired on the same grid, do the channels need
-separate depth-dependent rescaling, or can one mapping serve all of them?
+问题：同一台显微镜、同一网格上采集的 4 通道 ND2，各通道需要分别做深度相关重缩放，还是可以共用一套映射？
 
-Short answer for this data: **one mapping, and it is not an approximation - the four
-channels are provably on the same AFP grid.**
+本数据上的答案：**共用一套映射，而且它不是近似——四个通道可以证明落在同一 AFP 网格上。**
 
-## 1. What the rescaling actually does
+## 1. 重缩放到底做了什么
 
-`utils.rescale_stack` computes, for each input plane `k` at nominal focal position
-`nfp_k = k * ps_z`, a scaling factor `sf(nfp_k)` from the refractive-index mismatch, then
-places that plane at the true (aberration-corrected) focal position `afp_k = nfp_k * sf_k`.
-It then resamples onto a regular grid `arange(0, afp_last, ps_z)` by inverse-distance
-weighting between the two neighbouring planes.
+`utils.rescale_stack` 对每个位于标称焦面位置 `nfp_k = k * ps_z` 的输入平面 `k`，先按折射率失配算出缩放因子 `sf(nfp_k)`，再把该平面放到真实（像差校正后）的焦面位置 `afp_k = nfp_k * sf_k`；随后在相邻两平面之间做反距离加权，重采样到规则网格 `arange(0, afp_last, ps_z)`。
 
-Everything in that procedure is a function of:
+整个流程只依赖三样东西：
 
-* the geometry (`ps_z`, plane count) - identical for all channels by construction;
-* the optics (`NA`, `n1`, `n2`) - identical, same specimen, same objective;
-* the wavelength `lambda_0`.
+* 几何（`ps_z`、平面数）——由采集决定，各通道按定义相同；
+* 光学（`NA`、`n1`、`n2`）——同一标本、同一物镜，相同；
+* 波长 `lambda_0`。
 
-So the only channel-dependent ingredient is `lambda_0`.
+所以唯一可能随通道变化的输入只有 `lambda_0`。
 
-## 2. Here the wavelength does not matter at all
+## 2. 在本数据上波长完全不起作用
 
-With NA 0.45, n1 1.0, n2 1.33 and `crit=Lyakin`, the scaling factor is **capped** for the
-whole stack: the Lyakin critical value is
+NA 0.45、n1 1.0、n2 1.33、`crit=Lyakin` 时，整叠数据的缩放因子都**被截断值压住**。Lyakin 截断临界值为：
 
-```
+```text
 sf_crit = 1.363177677
 ```
 
-and the uncapped curve only falls to that level at a depth that depends on wavelength:
+未截断曲线要落到这个水平，所需深度与波长有关：
 
-| lambda | crossover depth | stack depth | capped? |
+| 波长 | 交叠深度 | 栈深 | 是否全程被截断 |
 | --- | --- | --- | --- |
-| 0.405 um | 149.5 um | 136.75 um | yes, everywhere |
-| 0.461 um | 170.2 um | 136.75 um | yes, everywhere |
-| 0.700 um | 258.4 um | 136.75 um | yes, everywhere |
+| 0.405 um | 149.5 um | 136.75 um | 是，全程 |
+| 0.461 um | 170.2 um | 136.75 um | 是，全程 |
+| 0.700 um | 258.4 um | 136.75 um | 是，全程 |
 
-Evaluating the upstream function over all 62 input planes gives `sf_min = sf_max =
-1.363177677` for every one of those wavelengths; **max |delta sf| = 0.0**. The measured
-output confirms it: `sf_min = 1.3617`, `sf_max = 1.36318` across the resampled grid (the
-small residual is the grid being defined on AFP, not on NFP), and every channel produced
-**84 layers**.
+在这些波长下，对全部 62 个输入平面求值，上游函数给出 `sf_min = sf_max = 1.363177677`，**max |delta sf| = 0.0**。实测输出同样印证：重采样后的网格上 `sf_min = 1.3617`、`sf_max = 1.36318`（这点残差来自网格定义在 AFP 而不是 NFP 上），四个通道都产出 **84 层**。
 
-This is why "use each channel's own lambda" and "use 0.461 um everywhere" are numerically
-identical here. The driver uses 0.461 um for all channels so the result is reproducible and
-explainable, and asserts the grids match.
+这就是为什么「各用各通道的 lambda」和「一律用 0.461 um」在本数据上数值等价。驱动统一用 0.461 um，结果可复现也好解释，并对网格一致性做断言。
 
-## 3. Recommended procedure (what `rescale_channels.py` implements)
+## 3. 推荐流程（`rescale_channels.py` 就是这么实现的）
 
-1. Pick the anchor channel - here **channel 0, DAPI, 405 nm excitation, 429-474 nm
-   emission**. It is identified from `sFluorescentDye` and `vectEmissionsFrom0`, not guessed.
-2. Rescale the anchor and record its full AFP grid (`afp_new_stack`).
-3. Push every other channel through the same `rescale_stack` call with the same optics and
-   wavelength, obtaining its own AFP grid.
-4. **Assert** `len(grid)` equal and `np.allclose(grid_c, grid_anchor, atol=1e-9, rtol=0)`.
-   If not, abort - never silently resample onto a different grid.
-5. Write one BigTIFF with axes ZCYX and page order `z*sizeC + c`, so downstream readers see
-   all channels already co-registered in Z.
+1. 选锚通道——本数据是 **通道 0，DAPI，405 nm 激发、429-474 nm 发射**。它由 `sFluorescentDye` 与 `vectEmissionsFrom0` 判定，不靠猜。
+2. 先重缩放锚通道，记下它完整的 AFP 网格（`afp_new_stack`）。
+3. 其余每个通道都用同一组光学参数与同一波长走一遍 `rescale_stack`，得到它自己的 AFP 网格。
+4. **断言** `len(grid)` 相等，且 `np.allclose(grid_c, grid_anchor, atol=1e-9, rtol=0)`；不成立就中止——绝不静默地重采样到另一个网格。
+5. 写一个 ZCYX 轴的 BigTIFF，页序 `z*sizeC + c`，下游读者拿到的就是 Z 向已经对齐的多通道体数据。
 
-Step 4 is the whole point: "all channels on one grid" becomes a checked invariant rather
-than a hope.
+第 4 步是整件事的要点：把「所有通道在同一网格上」从愿望变成一个被检查的不变量。
 
-## 4. When channels WOULD need separate treatment
+## 4. 什么情况下各通道确实需要分别处理
 
-| situation | needs separate mapping? | why |
+| 情形 | 需要分别映射吗 | 原因 |
 | --- | --- | --- |
-| same specimen, same objective, same medium | **no** | optics identical; only lambda differs, and it cancels out under the cap |
-| uncapped theory (`crit=None`) at strong mismatch | **yes** | sf becomes genuinely lambda-dependent at shallow depth (the uncapped curve differs by up to ~0.02 between 0.429 um and 0.737 um at 1-3 um depth) |
-| different immersion per channel (e.g. sequential acquisition with an oil channel) | **yes** | n1/n2 change, so the mapping changes |
-| chromatic focal shift of the objective | **separate XY registration**, not Z rescaling | a constant Z offset per channel, measurable on beads |
+| 同一标本、同一物镜、同一介质 | **不需要** | 光学完全相同，只有 lambda 不同，而它在截断之下被消掉 |
+| 强失配下用未截断理论（`crit=None`） | **需要** | 浅层处 sf 真正随 lambda 变化（1-3 um 深度上 0.429 um 与 0.737 um 之间差可达约 0.02） |
+| 各通道浸没介质不同（例如某通道改用油镜采集） | **需要** | n1/n2 变了，映射随之改变 |
+| 物镜色差导致的焦面偏移 | 需要**单独的 XY 配准**，不是 Z 重缩放 | 表现为每通道一个常量 Z 偏移，可用微球标定测出 |
 
-Even when separate mappings are needed, the channels must still end up on a **common** grid
-before merging - otherwise the volume is inconsistent along Z.
+即使确实需要分别映射，各通道在合并之前也必须落到**同一**网格上，否则体数据在 Z 向自相矛盾。
 
-## 5. What goes wrong if only one channel is rescaled
+## 5. 只重缩放一个通道会出什么问题
 
-If the DAPI channel is rescaled (62 -> 84 layers, 186.08 um of AFP) and the others are left
-at 62 planes (136.75 um of NFP), a merge produces:
+若只把 DAPI 通道重缩放（62 -> 84 层、AFP 跨度 186.08 um），其余通道仍留在 62 平面（NFP 跨度 136.75 um），直接合并会得到：
 
-* an axial length difference of **49.33 um** (84 - 62 = 22 layers, but the real span
-  difference is 186.08 - 136.75 um);
-* a progressive slice misalignment, growing to about 22 layers at the bottom of the stack;
-* intensity-weighted artefacts wherever channels are combined.
+* 轴向量程差 **49.33 um**（84 - 62 = 22 层，但真实跨度差是 186.08 - 136.75 um）；
+* 逐层错位不断累积，到栈底约 22 层；
+* 通道合成处出现强度加权伪影。
 
-Rescaling all four channels with one mapping removes the problem at the source, at the cost
-of 22 extra layers per channel.
+四个通道用同一套映射重缩放，问题从源头消失，代价是每通道多 22 层。
 
-## 6. Cost
+## 6. 代价
 
-| item | value |
+| 项目 | 数值 |
 | --- | --- |
-| rescaled volume (all channels) | 84 x 4 x 2048 x 2048 uint16 = **2.82 GB** |
-| float64 working copy of one channel | 62 x 2048 x 2048 x 8 = 2.08 GB |
-| peak if all four channels were held as float64 | 11.3 GB (not needed - the driver is channel-serial) |
-| runtime | **30.6 s** for 4 channels |
+| 重缩放后的体数据（全通道） | 84 x 4 x 2048 x 2048 uint16 = **2.82 GB** |
+| 单通道 float64 工作副本 | 62 x 2048 x 2048 x 8 = 2.08 GB |
+| 若四通道同时以 float64 驻留的峰值 | 11.3 GB（不需要——驱动按通道串行） |
+| 运行时间 | 4 个通道 **30.6 s** |
 
-## 7. Reproduce
+## 7. 复现
 
-```
-python deploy/scripts/rescale_channels.py \
-    --planes-dir <planes_zc> --sf-dir <SF checkout> --out <out dir> \
-    --size-c 4 --size-z 62 --anchor 0 \
+```powershell
+python deploy/scripts/rescale_channels.py ^
+    --planes-dir <planes_zc> --sf-dir <SF checkout> --out <out dir> ^
+    --size-c 4 --size-z 62 --anchor 0 ^
     --NA 0.45 --n1 1.0 --n2 1.33 --lam 0.461 --crit Lyakin --tilt auto
 ```
 
-Read the result as `tifffile.imread(path, series=0)` -> shape `(84, 4, 2048, 2048)`,
-axes `ZCYX`.
+结果按 `tifffile.imread(path, series=0)` 读出，形状 `(84, 4, 2048, 2048)`、轴序 `ZCYX`。
+
+## 相关文档
+
+* 实测数字与判定依据：[测试报告 v2](test-report-nd2.md) 与 [证据字段说明](../reference/evidence.md)
+* 完整操作步骤：[nd2 到成图](../how-to/nd2-to-charts.md)

@@ -11,15 +11,15 @@
 
 | v1 归档件 | 现役文档 | 关系 |
 | --- | --- | --- |
-| `WINDOWS_DEPLOYMENT_GUIDE.md` | [../how-to/deploy-windows.md](../how-to/deploy-windows.md) | 环境准备、`psf_extra` 垫片、脱会话启动、运维命令已并入；v2 的平面导出、多通道与倾角内容替换其第四、五节 |
-| `DEPLOYMENT_REPORT.md` | [../explanation/deployment-history.md](../explanation/deployment-history.md) | 第一、二轮步骤与偏差已合并进统一历史；其「遗留风险」四条在上游补丁落地后失效 |
-| `TEST_REPORT_nd2.md` | [../explanation/test-report-nd2.md](../explanation/test-report-nd2.md) | v1 的 248 平面单通道结论被 v2 的 62 Z × 4 C 与 405-DAPI 锚定结论取代 |
+| `WINDOWS_DEPLOYMENT_GUIDE.md` | [../../how-to/deploy-windows.md](../../how-to/deploy-windows.md) | 环境准备、`psf_extra` 垫片、脱会话启动、运维命令已并入；v2 的平面导出、多通道与倾角内容替换其第四、五节 |
+| `DEPLOYMENT_REPORT.md` | [../../explanation/deployment-history.md](../../explanation/deployment-history.md) | 第一、二轮步骤与偏差已合并进统一历史；其「遗留风险」四条在上游补丁落地后失效 |
+| `TEST_REPORT_nd2.md` | [../../explanation/test-report-nd2.md](../../explanation/test-report-nd2.md) | v1 的 248 平面单通道结论被 v2 的 62 Z × 4 C 与 405-DAPI 锚定结论取代 |
 | `scripts/run_rescale.py` | `deploy/scripts/rescale_channels.py`、`tilt.py`、`make_charts.py` | v1 单通道驱动，已拆成三个 v2 脚本 |
 | `scripts/Nd2Dump.java` | `deploy/scripts/Nd2Dump.java` | v1 版本未写通道索引，v2 改为 `z%03d_c%d.raw` |
 | `scripts/run_dash_local.py`、`scripts/requirements-sf-win.txt` | 同名 v2 文件 | 内容有差异的 v1 版本 |
 | `scripts/bf_convert.ijm` | 无 | 早期 ImageJ 宏尝试，headless 下不可用，已弃用 |
 | `tools/*.py` | 已入库提交 `6fc7a39` | 一次性改 notebook 与冒烟测试的脚本，补丁本身已在 v2 落地 |
-| `data/parameters.txt`、`data/rescale_result.json` | [../reference/evidence/](../../reference/evidence/) 下的 v2 JSON | v1 单通道运行的参数与结果 |
+| `data/parameters.txt`、`data/rescale_result.json` | [../../reference/evidence/](../../reference/evidence/) 下的 v2 JSON | v1 单通道运行的参数与结果 |
 
 ## 未入库的文件
 
