@@ -1,0 +1,14 @@
+stack parameters (rescaled_fallback)
+
+X: 417.74548302639977 nm
+Y: 417.74548302639977 nm
+Z: 2241.8749916185416 nm
+
+NA: 1.4
+n1: 1.51
+n2: 1.33
+lambda_0: 0.51 um
+crit: Lyakin
+output z-slices: 216
+XY size: 2048 x 2048
+apparent depth: 482.000 um

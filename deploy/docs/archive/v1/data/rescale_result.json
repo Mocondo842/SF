@@ -1,0 +1,86 @@
+{
+  "source_nd2": "b3bupai  0.418um 2048 -10degree - Deconvolved 20 iterations, Type Richardson-Lucy.nd2",
+  "bioformats": {
+    "format": "Nikon ND2",
+    "sizeX": "2048",
+    "sizeY": "2048",
+    "imageCount": "248",
+    "bitsPerPixel": "16",
+    "pixelType": "3",
+    "littleEndian": "true"
+  },
+  "metadata_optics": {
+    "NA": 0.45,
+    "n1": 1.0,
+    "n2": 1.0,
+    "lambda_um": 0.64,
+    "xy_um": 0.41774548302639974,
+    "z_um": 2.2418749916185416,
+    "objective": "PLAN APO λD 10x OFN25 DIC N1",
+    "magnification": "10",
+    "stage_angle_deg": "-10.0"
+  },
+  "runs": {
+    "metadata": {
+      "mode": "identity (n1 == n2 => sf == 1, no axial rescaling needed)",
+      "params": {
+        "NA": 0.45,
+        "n1": 1.0,
+        "n2": 1.0,
+        "lambda_um": 0.64,
+        "crit": "Lyakin",
+        "ps_z_um": 2.2418749916185416,
+        "ps_xy_um": 0.41774548302639974
+      },
+      "in_shape": [
+        248,
+        2048,
+        2048
+      ],
+      "out_shape": [
+        248,
+        2048,
+        2048
+      ],
+      "depth_in_um": 553.74,
+      "depth_out_um": 551.5,
+      "sf_min": 1.0,
+      "sf_max": 1.0,
+      "nan": 0,
+      "mean": 9.761,
+      "max": 7324.0,
+      "seconds": 2.4
+    },
+    "fallback": {
+      "mode": "rescale_stack",
+      "params": {
+        "NA": 1.4,
+        "n1": 1.51,
+        "n2": 1.33,
+        "lambda_um": 0.51,
+        "crit": "Lyakin",
+        "ps_z_um": 2.2418749916185416,
+        "ps_xy_um": 0.41774548302639974
+      },
+      "in_shape": [
+        248,
+        2048,
+        2048
+      ],
+      "out_shape": [
+        216,
+        2048,
+        2048
+      ],
+      "depth_in_um": 483.08,
+      "depth_out_um": 482.0,
+      "sf_min": 0.7249,
+      "sf_max": 0.8724,
+      "nan": 0,
+      "mean": 9.638,
+      "max": 6364.3148557306695,
+      "seconds": 8.5
+    }
+  },
+  "total_seconds": 19.0
+}
